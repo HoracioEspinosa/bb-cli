@@ -24,47 +24,19 @@ class Upgrade extends Base
     /**
      * Upgrade.
      *
+     * Self-update is disabled on fork builds. The upstream routine overwrites
+     * the running binary with the latest upstream release, which would drop the
+     * changes this fork carries. Rebuild from the fork checkout instead.
+     *
      * @return void
      */
     public function index()
     {
-        $opts = [
-            'http' => [
-                'method' => 'GET',
-                'header' => "User-Agent: BB-Cli Curl Agent\r\n",
-                'follow_location' => true,
-            ],
-        ];
-
-        $context = stream_context_create($opts);
-
-        $repo = json_decode(
-            file_get_contents(
-                'https://api.github.com/repos/bb-cli/bb-cli/releases/latest',
-                false,
-                $context
-            )
-        );
-
-        if (APP_VERSION < $repo->tag_name) {
-            $runningFile = \Phar::running(false);
-
-            o('Fetching new version ('.$repo->tag_name.') ...', 'green');
-
-            file_put_contents(
-                $runningFile,
-                file_get_contents(
-                    sprintf('https://github.com/bb-cli/bb-cli/releases/download/%s/bb', $repo->tag_name),
-                    false,
-                    $context
-                )
-            );
-
-            chmod($runningFile, 0755);
-
-            o('BB-CLI Updated', 'green');
-        } else {
-            o('You are already on the latest version of bb-cli', 'green');
-        }
+        o('Self-update is disabled on this build.', 'yellow');
+        o('This binary is built from a fork ('.APP_VERSION.'). Downloading an upstream', 'yellow');
+        o('release would overwrite it and drop the changes this fork carries.', 'yellow');
+        o('To update, rebuild from your fork checkout:', 'green');
+        o('  git pull && php --define phar.readonly=0 create-phar.php', 'green');
+        o('  cp bb.phar "$(command -v bb)"', 'green');
     }
 }
